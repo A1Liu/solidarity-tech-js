@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { deleteUser } from "../endpoints/users";
+import { deleteUser, getUser } from "../endpoints/users";
 
 /** A `fetch` that records each call and answers with the given body. */
 function fetchAnswering(status: number, body: unknown) {
@@ -13,6 +13,34 @@ function fetchAnswering(status: number, body: unknown) {
   }) as unknown as typeof fetch;
   return { calls, fetchImpl };
 }
+
+describe("getUser", () => {
+  it("GETs /users/{id} and parses the declared 200 body", async () => {
+    const { calls, fetchImpl } = fetchAnswering(200, {
+      id: 42,
+      name: "John Doe",
+    });
+
+    const result = await getUser({ apiKey: "test", fetch: fetchImpl }, 42);
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe("https://api.solidarity.tech/v1/users/42");
+    expect(calls[0].init?.method).toBe("GET");
+    expect(result.data).toEqual({ id: 42, name: "John Doe" });
+  });
+
+  it("handles a network error for getUser", async () => {
+    const fetchImpl = async () => {
+      throw new Error("Network Error");
+    };
+
+    const result = await getUser({ apiKey: "test", fetch: fetchImpl }, 42);
+
+    expect(result.ok).toBe(false);
+    expect(result.error?.type).toBe("network");
+    expect(result.error?.message).toBe("Network Error");
+  });
+});
 
 describe("deleteUser", () => {
   it("DELETEs /users/{id} and parses the declared 200 body", async () => {
