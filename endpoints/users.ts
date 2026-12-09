@@ -1,7 +1,9 @@
-import { apiDelete, apiPost } from "../client";
+import { apiDelete, apiPost, apiGet } from "../client";
 import type { ApiResult, ClientConfig } from "../client";
 import { z } from "zod";
-import type { Address } from "../schemas";
+import type { Address, User, ListParams } from "../schemas";
+import { user, listResponse } from "../schemas"
+
 
 /**
  * Body for POST /users. The API requires at least one of `phone_number` or
@@ -99,10 +101,49 @@ export function deleteUser(
   });
 }
 
+/**
+ * GET /users/{id} — Retrieves a user by ID.
+ */
+export function getUser(
+  config: ClientConfig,
+  id: number,
+): Promise<ApiResult<User>> {
+  return apiGet(config, `/users/${id}`, {
+    schema: user,
+  });
+}
+
+
+export interface ListUsersParams extends ListParams {
+  user_list_ids?: string;
+  phone_number?: string;
+  email?: string;
+}
+export const StUsersResponse = listResponse(user);
+export type StUsersResponse = z.infer<typeof StUsersResponse>;
+
+
+
+/** 
+ * GET /users — Lists users.
+ */
+export function listUsers(
+  config: ClientConfig,
+  params: ListUsersParams = {},
+): Promise<ApiResult<StUsersResponse>> {
+  return apiGet(config, "/users", {
+    query: { ...params },
+    schema: StUsersResponse,
+  });
+}
+
+
 /** Every user endpoint function, for spreading into `Endpoints`. */
 export const userEndpoints = {
   createUser,
   deleteUser,
+  getUser,
+  listUsers
 } as const;
 
 /** Every user zod schema, for spreading into `Schemas`. */
